@@ -298,6 +298,18 @@ Common status codes:
 422 Validation Error
 ```
 
+## Tests
+
+Install the development dependencies (which include the application requirements), then run:
+
+```bash
+python -m pip install -r requirements-dev.txt
+python -m pytest
+```
+
+The tests cover password hashing and JWT token round trips. They do not require a running
+MySQL server.
+
 ## Security
 
 * Passwords are never stored as plain text.
