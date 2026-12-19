@@ -300,10 +300,11 @@ Common status codes:
 
 ## Tests
 
-Create a virtual environment and install dependencies, then run:
+Install the development dependencies (which include the application requirements), then run:
 
 ```bash
-pytest
+python -m pip install -r requirements-dev.txt
+python -m pytest
 ```
 
 The tests cover password hashing and JWT token round trips. They do not require a running
