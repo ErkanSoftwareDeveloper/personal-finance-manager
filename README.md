@@ -82,7 +82,8 @@ source .venv/bin/activate
 Install the dependencies:
 
 ```bash
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
+python -m pip install -r requirements-dev.txt
 ```
 
 ## Database Setup
@@ -333,14 +334,12 @@ The current scope includes:
 
 Possible future improvements include:
 
-* Automated tests
 * Transaction update and deletion
 * Category management
 * Date filtering
 * Pagination
 * Monthly reports
 * Docker support
-* Database migrations with Alembic
 * Frontend integration
 
 ## Author
