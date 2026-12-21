@@ -1,35 +1,13 @@
-## Project Scope
+# Project scope
 
-### Version 1 — Completed
+An authenticated user can add income and expenses, list their own transactions and check their balance. The API derives the account from the bearer token. MySQL stores each amount as a positive decimal. A SQL aggregate subtracts expenses from income when the user requests the balance.
 
-#### Core Features
+The [README](../README.md) covers local setup and tests. Run `database/schema.sql` for a new database. The optional `database/seed.sql` script truncates both tables and inserts sample rows with dummy password hashes. Use it only on a disposable database. To test login, create an account through `POST /register`.
 
-* User registration
-* Duplicate username validation
-* Secure password hashing with bcrypt
-* OAuth2-compatible user login
-* JWT-based authentication
-* View authenticated user profile
-* Add income transactions
-* Add expense transactions
-* View authenticated user's transactions
-* View authenticated user's balance
-* User-specific protected endpoints
-* SQLAlchemy CRUD layer
-* MySQL database integration
-* Environment-based configuration
-* Swagger API documentation
+## Future work
 
-### Version 2 — Planned
-
-* Update transactions
-* Delete transactions
-* Transaction date support
-* Filter transactions by date, category, or type
-* Pagination
-* Category management
-* Monthly income and expense reports
-* Automated tests
-* Docker support
-* Alembic database migrations
-* Frontend integration
+- Add transaction dates, filtering and pagination.
+- Support editing and deleting transactions.
+- Manage categories and report monthly totals.
+- Manage schema changes with Alembic.
+- Provide a Docker setup and a web client.
