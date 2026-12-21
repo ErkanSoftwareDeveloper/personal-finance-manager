@@ -1,8 +1,9 @@
-from sqlalchemy.orm import Session
-from app import models
 from decimal import Decimal
 
-# ------------ CREATE USER-------------------
+from sqlalchemy import case, func, select
+from sqlalchemy.orm import Session
+
+from app import models
 
 
 def create_user(db: Session, username: str, password_hash: str):
@@ -17,15 +18,11 @@ def create_user(db: Session, username: str, password_hash: str):
 
     return user
 
-# get user by id
-
 
 def get_user(db: Session, user_id: int):
     return db.query(models.User).filter(
         models.User.user_id == user_id
     ).first()
-
-# get user by username
 
 
 def get_user_by_username(db: Session, username: str):
@@ -34,8 +31,9 @@ def get_user_by_username(db: Session, username: str):
     ).first()
 
 
-# ------------ TRANSACTION FUNCTIONS -------------------
-def create_transaction(db: Session, user_id: int, amount: Decimal, category: str, transaction_type: str):
+def create_transaction(
+    db: Session, user_id: int, amount: Decimal, category: str, transaction_type: str
+):
     transaction = models.Transaction(
         user_id=user_id,
         amount=amount,
@@ -50,23 +48,17 @@ def create_transaction(db: Session, user_id: int, amount: Decimal, category: str
     return transaction
 
 
-# ------------ BALANCE LOGIC -------------------
-
-def get_balance(db: Session, user_id: int):
-    transactions = get_transactions(db, user_id)
-
-    balance = Decimal("0.00")
-
-    for transaction in transactions:
-        if transaction.transaction_type == "income":
-            balance += transaction.amount
-
-        elif transaction.transaction_type == "expense":
-            balance -= transaction.amount
-
-    return balance
-
-# --------- Get_transactions -------------------
+def get_balance(db: Session, user_id: int) -> Decimal:
+    transaction = models.Transaction
+    signed_amount = case(
+        (transaction.transaction_type == "income", transaction.amount),
+        (transaction.transaction_type == "expense", -transaction.amount),
+        else_=0,
+    )
+    total = db.scalar(
+        select(func.sum(signed_amount)).where(transaction.user_id == user_id)
+    )
+    return Decimal("0.00") if total is None else total
 
 
 def get_transactions(db: Session, user_id: int):
