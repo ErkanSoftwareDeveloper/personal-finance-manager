@@ -1,4 +1,5 @@
 from fastapi import FastAPI, Depends, HTTPException, status
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 
@@ -6,7 +7,7 @@ from app.db import crud
 from app.db.database import SessionLocal
 from app.schemas.transaction_schema import (
     TransactionCreate, TransactionResponse)
-from app.schemas.user_schema import UserRegister, UserLogin, UserResponse
+from app.schemas.user_schema import UserRegister, UserResponse
 from app.core.security import (
     hash_password, verify_password, create_access_token, decode_access_token)
 
@@ -69,20 +70,21 @@ def root():
 # ----------- USERS -------------------
 @app.post("/register", response_model=UserResponse)
 def register_user(user_data: UserRegister, db: Session = Depends(get_db)):
-    existing_user = crud.get_user_by_username(db, user_data.username)
+    username = user_data.username
+    if crud.get_user_by_username(db, username) is None:
+        password_hash = hash_password(user_data.password)
+        try:
+            return crud.create_user(db, username, password_hash)
+        except IntegrityError:
+            # Another registration can commit between the lookup and insert.
+            db.rollback()
+            if crud.get_user_by_username(db, username) is None:
+                raise
 
-    if existing_user is not None:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Username already exists"
-        )
-
-    user = crud.create_user(
-        db=db,
-        username=user_data.username,
-        password_hash=hash_password(user_data.password)
+    raise HTTPException(
+        status_code=status.HTTP_400_BAD_REQUEST,
+        detail="Username already exists"
     )
-    return user
 
 
 @app.post("/login")
