@@ -1,3 +1,4 @@
+-- For disposable databases only. This clears all users and transactions.
 USE finance_managerDB;
 
 SET FOREIGN_KEY_CHECKS = 0;
