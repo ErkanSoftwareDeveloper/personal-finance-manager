@@ -42,7 +42,7 @@ Send this JSON to `POST /transactions` to record an expense.
 }
 ```
 
-Use a positive amount for both `income` and `expense`. The API takes the account ID from the authenticated user. A new account with just this expense has a balance of −120.50.
+Use a positive amount for both `income` and `expense`. The amount must fit MySQL’s `DECIMAL(10, 2)` column. The API rejects fractions of a cent and amounts above 99,999,999.99. The API takes the account ID from the authenticated user. A new account with just this expense has a balance of −120.50.
 
 | Method | Path | Purpose |
 | --- | --- | --- |
