@@ -1,249 +1,38 @@
-# Personal Finance Manager API
+# Personal Finance Manager
 
-A secure REST API for managing personal income and expenses.
+A FastAPI service for recording income and expenses. Each account has its own transaction history. The balance is calculated from that history on demand.
 
-The application allows users to register, log in, create income and expense transactions, view their transaction history, and calculate their current balance.
+## Local setup
 
-## Features
-
-* User registration
-* Secure password hashing with bcrypt
-* Duplicate username validation
-* OAuth2-compatible login
-* JWT authentication
-* Authenticated user profile with `/me`
-* Add income and expense transactions
-* View the authenticated user's transactions
-* Calculate the authenticated user's balance
-* Interactive API documentation with Swagger UI
-
-## Tech Stack
-
-* Python
-* FastAPI
-* Uvicorn
-* SQLAlchemy
-* MySQL
-* PyMySQL
-* Pydantic
-* Pydantic Settings
-* Passlib and bcrypt
-* JSON Web Tokens with python-jose
-
-## Project Structure
-
-```text
-personal-finance-manager/
-├── app/
-│   ├── core/
-│   │   ├── config.py
-│   │   └── security.py
-│   ├── db/
-│   │   ├── crud.py
-│   │   └── database.py
-│   ├── models/
-│   │   ├── transaction_model.py
-│   │   └── user_model.py
-│   ├── schemas/
-│   │   ├── transaction_schema.py
-│   │   └── user_schema.py
-│   └── main.py
-├── database/
-│   ├── migrations/
-│   ├── schema.sql
-│   └── seed.sql
-├── tests/
-├── .gitignore
-├── README.md
-└── requirements.txt
-```
-
-## Installation
-
-Clone the repository:
-
-```bash
-git clone https://github.com/ErkanSoftwareDeveloper/personal-finance-manager.git
-cd personal-finance-manager
-```
-
-Create a virtual environment:
+Use Python 3.12 and MySQL. From the repository root on macOS or Linux, run
 
 ```bash
 python3 -m venv .venv
-```
-
-Activate the virtual environment on macOS or Linux:
-
-```bash
 source .venv/bin/activate
+python -m pip install -r requirements-dev.txt
 ```
 
-Install the dependencies:
+Run [database/schema.sql](database/schema.sql) in a MySQL client to create `finance_managerDB` and its tables. Give the application user access to this database.
 
-```bash
-pip install -r requirements.txt
-```
+Create a local `.env` file with the following fields. Replace the placeholders with your own values. You can generate the signing key with `python -c "import secrets; print(secrets.token_hex(32))"`.
 
-## Database Setup
-
-The project uses MySQL.
-
-Create the database and tables by running:
-
-```text
-database/schema.sql
-```
-
-You can execute this file using DBeaver, MySQL Workbench, or the MySQL command-line client.
-
-The default database name is:
-
-```text
-finance_managerDB
-```
-
-The database connection is configured through the `DATABASE_URL` environment variable.
-
-Do not store database credentials directly in the Python source code.
-
-## Environment Variables
-
-Create a `.env` file in the project root:
-
-```env
-SECRET_KEY=your-secure-secret-key
+```dotenv
+SECRET_KEY=replace_with_generated_key
 ACCESS_TOKEN_EXPIRE_MINUTES=30
-DATABASE_URL=mysql+pymysql://root:your_password@localhost:3306/finance_managerDB
+DATABASE_URL=mysql+pymysql://app_user:replace_with_password@localhost:3306/finance_managerDB
 ```
 
-When the local MySQL root user has no password, the database URL can look like this:
-
-```env
-DATABASE_URL=mysql+pymysql://root:@localhost:3306/finance_managerDB
-```
-
-Generate a secure JWT secret key with:
-
-```bash
-python -c "import secrets; print(secrets.token_hex(32))"
-```
-
-Copy the generated value into `SECRET_KEY`.
-
-The `.env` file is ignored by Git and must never be committed.
-
-## Running the Application
-
-Start the development server:
+Keep `.env` out of version control. Start the development server with
 
 ```bash
 python -m uvicorn app.main:app --reload
 ```
 
-If the `python` command is not available, use:
+## Record a transaction
 
-```bash
-python3 -m uvicorn app.main:app --reload
-```
+Open the [local API docs](http://127.0.0.1:8000/docs). Register a user with `POST /register`, then use **Authorize** with the same username and password. The login endpoint takes form data.
 
-The API will be available at:
-
-```text
-http://127.0.0.1:8000
-```
-
-Swagger documentation:
-
-```text
-http://127.0.0.1:8000/docs
-```
-
-## Authentication Flow
-
-1. Register a new user with `POST /register`.
-2. Log in with `POST /login`.
-3. The API returns a JWT access token.
-4. Use the token through the Swagger **Authorize** button or send it in the request header:
-
-```text
-Authorization: Bearer your_access_token
-```
-
-Protected endpoints automatically identify the current user from the token.
-
-Users do not send their own `user_id` when creating or viewing financial data.
-
-## API Endpoints
-
-### Register
-
-```http
-POST /register
-```
-
-Example request:
-
-```json
-{
-  "username": "erkan",
-  "password": "secure-password"
-}
-```
-
-Example response:
-
-```json
-{
-  "user_id": 1,
-  "username": "erkan"
-}
-```
-
-### Login
-
-```http
-POST /login
-```
-
-The login endpoint uses OAuth2 form data.
-
-Example response:
-
-```json
-{
-  "access_token": "jwt-token",
-  "token_type": "bearer"
-}
-```
-
-### Current User
-
-```http
-GET /me
-```
-
-Returns the authenticated user's public information.
-
-### Create Transaction
-
-```http
-POST /transactions
-```
-
-Authentication is required.
-
-Example income request:
-
-```json
-{
-  "amount": 2500.00,
-  "transaction_type": "income",
-  "category": "Salary"
-}
-```
-
-Example expense request:
+Send this JSON to `POST /transactions` to record an expense.
 
 ```json
 {
@@ -253,98 +42,25 @@ Example expense request:
 }
 ```
 
-The transaction is automatically assigned to the authenticated user.
+Use a positive amount for both `income` and `expense`. The API takes the account ID from the authenticated user. A new account with just this expense has a balance of −120.50.
 
-### View Transactions
-
-```http
-GET /transactions
-```
-
-Returns only the authenticated user's transactions.
-
-### View Balance
-
-```http
-GET /balance
-```
-
-The balance is calculated from all transactions:
-
-```text
-balance = total income - total expenses
-```
-
-The balance is not stored separately in the database.
-
-## Validation and Error Handling
-
-The API includes validation for:
-
-* Username and password length
-* Duplicate usernames
-* Positive transaction amounts
-* Supported transaction types
-* Missing or invalid JWT tokens
-* Expired JWT tokens
-
-Common status codes:
-
-```text
-200 OK
-201 Created
-400 Bad Request
-401 Unauthorized
-422 Validation Error
-```
+| Method | Path | Purpose |
+| --- | --- | --- |
+| POST | `/register` | Create an account |
+| POST | `/login` | Exchange form credentials for a bearer token |
+| GET | `/me` | Show the current account |
+| POST | `/transactions` | Add income or an expense |
+| GET | `/transactions` | List this account’s transactions |
+| GET | `/balance` | Return income minus expenses |
 
 ## Tests
 
-Install the development dependencies (which include the application requirements), then run:
-
 ```bash
-python -m pip install -r requirements-dev.txt
 python -m pytest
 ```
 
-The tests cover password hashing and JWT token round trips. They do not require a running
-MySQL server.
+The tests cover password hashing, token handling, decimal balances and account isolation. Balance tests use an in-memory SQLite database. A running MySQL server is only needed for the application.
 
-## Security
+## Scope
 
-* Passwords are never stored as plain text.
-* Passwords are hashed with bcrypt.
-* Protected endpoints require JWT authentication.
-* Financial data is associated with the user identified by the token.
-* Secret keys are loaded from environment variables.
-* The `.env` file is excluded from version control.
-
-## Current Scope
-
-This repository contains the first version of the backend API.
-
-The current scope includes:
-
-* Authentication
-* Income transactions
-* Expense transactions
-* Transaction history
-* Balance calculation
-
-Possible future improvements include:
-
-* Automated tests
-* Transaction update and deletion
-* Category management
-* Date filtering
-* Pagination
-* Monthly reports
-* Docker support
-* Database migrations with Alembic
-* Frontend integration
-
-## Author
-
-Erkan Software Developer
-
-GitHub: `ErkanSoftwareDeveloper`
+The API currently supports creating and listing transactions. Editing, deletion, filtering and pagination are open areas for future work.
