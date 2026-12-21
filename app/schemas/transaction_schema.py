@@ -5,7 +5,7 @@ from pydantic import BaseModel, Field, ConfigDict
 
 
 class TransactionCreate(BaseModel):
-    amount: Decimal = Field(gt=0)
+    amount: Decimal = Field(gt=0, max_digits=10, decimal_places=2)
     transaction_type: Literal["income", "expense"]
     category: str = Field(min_length=1, max_length=50)
 
