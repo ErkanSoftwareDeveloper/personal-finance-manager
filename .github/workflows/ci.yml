@@ -10,6 +10,16 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: ci-only
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pci-only"
+          --health-interval=5s --health-retries=30
     steps:
       - uses: actions/checkout@v4
 
@@ -27,3 +37,19 @@ jobs:
           SECRET_KEY: test-only-secret-key
           DATABASE_URL: mysql+pymysql://test:test@localhost/test
         run: python -m pytest
+
+      # Start from the schema before 002 so the upgrade path is what gets tested.
+      - name: Upgrade a previous MySQL schema
+        env:
+          MYSQL_PWD: ci-only
+        run: |
+          mysql=(mysql -h 127.0.0.1 -u root)
+          grep -v '^ *created_at ' database/schema.sql | "${mysql[@]}"
+          "${mysql[@]}" finance_managerDB < database/migrations/002_add_transaction_created_at.sql
+
+      - name: Run API tests on MySQL
+        env:
+          SECRET_KEY: test-only-secret-key-0123456789abcdef
+          DATABASE_URL: mysql+pymysql://root:ci-only@127.0.0.1:3306/finance_managerDB
+          MYSQL_TEST_URL: mysql+pymysql://root:ci-only@127.0.0.1:3306/finance_managerDB
+        run: python -m pytest tests/test_transactions_api.py

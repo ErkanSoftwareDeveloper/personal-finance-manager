@@ -1,6 +1,12 @@
-from sqlalchemy import Column, Integer, String, DECIMAL, ForeignKey, Enum
+from datetime import datetime, timezone
+
+from sqlalchemy import Column, DateTime, Integer, String, DECIMAL, ForeignKey, Enum
 
 from app.db.database import Base
+
+
+def _utc_now():
+    return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
 class Transaction(Base):
@@ -22,3 +28,6 @@ class Transaction(Base):
     )
 
     category = Column(String(50))
+
+    # UTC. Empty for rows stored before this column existed.
+    created_at = Column(DateTime, nullable=True, default=_utc_now)

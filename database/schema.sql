@@ -16,5 +16,6 @@ CREATE TABLE IF NOT EXISTS transactions (
     amount DECIMAL(10, 2) NOT NULL,
     transaction_type ENUM('income', 'expense') NOT NULL,
     category VARCHAR(50),
+    created_at DATETIME NULL,
     FOREIGN KEY (user_id) REFERENCES users (user_id)
 );

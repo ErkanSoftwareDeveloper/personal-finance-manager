@@ -61,7 +61,12 @@ def get_balance(db: Session, user_id: int) -> Decimal:
     return Decimal("0.00") if total is None else total
 
 
-def get_transactions(db: Session, user_id: int):
-    return db.query(models.Transaction).filter(
-        models.Transaction.user_id == user_id
-    ).all()
+def get_transactions(db: Session, user_id: int, limit: int, offset: int):
+    return (
+        db.query(models.Transaction)
+        .filter(models.Transaction.user_id == user_id)
+        .order_by(models.Transaction.transaction_id)
+        .limit(limit)
+        .offset(offset)
+        .all()
+    )
