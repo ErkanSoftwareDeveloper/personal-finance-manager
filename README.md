@@ -28,6 +28,10 @@ Keep `.env` out of version control. Start the development server with
 python -m uvicorn app.main:app --reload
 ```
 
+### Upgrading an existing database
+
+Back up the database, then run [002_add_transaction_created_at.sql](database/migrations/002_add_transaction_created_at.sql) once before starting this version. It adds a nullable column and leaves existing rows unchanged. Databases older than the income/expense field need [001](database/migrations/001_add_transaction_type.sql) first.
+
 ## Record a transaction
 
 Open the [local API docs](http://127.0.0.1:8000/docs). Register a user with `POST /register`, then use **Authorize** with the same username and password. The login endpoint takes form data.
@@ -50,7 +54,7 @@ Use a positive amount for both `income` and `expense`. The amount must fit MySQL
 | POST | `/login` | Exchange form credentials for a bearer token |
 | GET | `/me` | Show the current account |
 | POST | `/transactions` | Add income or an expense |
-| GET | `/transactions` | List this account’s transactions |
+| GET | `/transactions` | List this account’s transactions, oldest first. Page with `limit` (up to 1000, the default) and `offset` |
 | GET | `/balance` | Return income minus expenses |
 
 ## Tests
@@ -59,8 +63,8 @@ Use a positive amount for both `income` and `expense`. The amount must fit MySQL
 python -m pytest
 ```
 
-The tests cover password hashing, token handling, decimal balances and account isolation. Balance tests use an in-memory SQLite database. A running MySQL server is only needed for the application.
+The tests cover password hashing, token handling, decimal balances and account isolation. Balance tests use an in-memory SQLite database. A running MySQL server is only needed for the application. CI also upgrades the previous schema on MySQL 8.4 and runs the API tests against it.
 
 ## Scope
 
-The API currently supports creating and listing transactions. Editing, deletion, filtering and pagination are open areas for future work.
+The API currently supports creating and listing transactions. Editing, deletion and filtering are open areas for future work.
