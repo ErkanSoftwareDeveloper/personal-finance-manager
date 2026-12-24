@@ -32,6 +32,12 @@ python -m uvicorn app.main:app --reload
 
 Back up the database, then run [002_add_transaction_created_at.sql](database/migrations/002_add_transaction_created_at.sql) once before starting this version. It adds a nullable column and leaves existing rows unchanged. Databases older than the income/expense field need [001](database/migrations/001_add_transaction_type.sql) first.
 
+## Accounts and sign-in
+
+New passwords need at least 12 characters, five different ones, and must not contain the username. Existing accounts keep their passwords.
+
+After 5 failed sign-ins for one account from one address, or 20 from one address, `POST /login` returns 429 with `Retry-After` for up to 15 minutes. Counters are held in the API process: they reset on restart and are not shared between several instances. Behind a reverse proxy, configure Uvicorn's `--forwarded-allow-ips` so clients are not all seen as the proxy.
+
 ## Record a transaction
 
 Open the [local API docs](http://127.0.0.1:8000/docs). Register a user with `POST /register`, then use **Authorize** with the same username and password. The login endpoint takes form data.
