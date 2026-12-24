@@ -1,8 +1,9 @@
-from fastapi import FastAPI, Depends, HTTPException, Query, status
+from fastapi import FastAPI, Depends, HTTPException, Query, Request, status
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 
+from app.core.rate_limit import LoginLimiter
 from app.db import crud
 from app.db.database import SessionLocal
 from app.schemas.transaction_schema import (
@@ -13,6 +14,7 @@ from app.core.security import (
 
 
 app = FastAPI()
+login_limiter = LoginLimiter()
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="login")
 
 # DB SESSION DEPENDENCY
@@ -89,9 +91,19 @@ def register_user(user_data: UserRegister, db: Session = Depends(get_db)):
 
 @app.post("/login")
 def login_user(
+    request: Request,
     form_data: OAuth2PasswordRequestForm = Depends(),
     db: Session = Depends(get_db)
 ):
+    client = request.client.host if request.client else "unknown"
+    wait = login_limiter.acquire(client, form_data.username)
+    if wait:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Too many failed sign-in attempts. Try again later.",
+            headers={"Retry-After": str(wait)},
+        )
+
     user = crud.get_user_by_username(db, form_data.username)
 
     if user is None:
@@ -106,6 +118,7 @@ def login_user(
             detail="Invalid username or password"
         )
 
+    login_limiter.succeeded(client, form_data.username)
     access_token = create_access_token(
         data={"sub": user.username}
     )

@@ -26,7 +26,7 @@ def db(tmp_path):
 
 
 def test_registration_loses_race_to_another_session(db, monkeypatch):
-    data = UserRegister(username="alice", password="sample")
+    data = UserRegister(username="alice", password="sample-password")
 
     def concurrent_registration(_):
         # The initial lookup has already completed when hashing starts.
@@ -47,5 +47,5 @@ def test_unrelated_integrity_error_is_not_a_duplicate(db, monkeypatch):
     # Exercise a real NOT NULL failure, leaving no competing username.
     monkeypatch.setattr(main, "hash_password", lambda _: None)
     with pytest.raises(IntegrityError):
-        main.register_user(UserRegister(username="alice", password="sample"), db)
+        main.register_user(UserRegister(username="alice", password="sample-password"), db)
     assert db.query(models.User).count() == 0
