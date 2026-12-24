@@ -1,22 +1,25 @@
-from passlib.context import CryptContext
 from datetime import datetime, timedelta, timezone
-from jose import JWTError, jwt
+
+import bcrypt
+import jwt
+
 from app.core.config import settings
 
-pwd_context = CryptContext(
-    schemes=["bcrypt"],
-    deprecated="auto"
-)
+
+def _bcrypt_input(password: str) -> bytes:
+    # bcrypt reads only the first 72 bytes and newer releases reject longer
+    # input. Truncating keeps hashes stored by earlier versions valid.
+    return password.encode("utf-8")[:72]
 
 
 def hash_password(password: str) -> str:
-    # plain text password is hashed using bcrypt algorithm
-    return pwd_context.hash(password)
+    return bcrypt.hashpw(_bcrypt_input(password), bcrypt.gensalt()).decode("ascii")
 
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
-    # verify the plain text password against the hashed password
-    return pwd_context.verify(plain_password, hashed_password)
+    return bcrypt.checkpw(
+        _bcrypt_input(plain_password), hashed_password.encode("ascii")
+    )
 
 
 SECRET_KEY = settings.secret_key
@@ -47,5 +50,5 @@ def decode_access_token(token: str):
             algorithms=[ALGORITHM]
         )
         return payload
-    except JWTError:
+    except jwt.PyJWTError:
         return None
