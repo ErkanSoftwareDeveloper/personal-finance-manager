@@ -1,3 +1,4 @@
+from datetime import datetime
 from decimal import Decimal
 from typing import Literal
 
@@ -26,6 +27,7 @@ class TransactionResponse(BaseModel):
     amount: Decimal
     transaction_type: Literal["income", "expense"]
     category: str | None = None
+    created_at: datetime | None = None
 
     model_config = ConfigDict(
         from_attributes=True,
